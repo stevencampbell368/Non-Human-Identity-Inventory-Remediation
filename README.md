@@ -1,111 +1,101 @@
-# Microsoft Entra ID – Non-Human Identity Inventory & Remediation
+# Microsoft Entra ID – Non-Human Identity Inventory & Credential Review
 
-**IAM Portfolio Project | Microsoft Entra ID | PowerShell 7 | Microsoft Graph**
+**IAM Portfolio Project | Microsoft Entra ID | PowerShell | Microsoft Graph**
 
 ## Project Overview
 
-A practical Identity and Access Management (IAM) project focused on discovering non-human identity objects in Microsoft Entra ID and reviewing their client-secret and certificate metadata.
+This project explores how to build a basic inventory of non-human identities in Microsoft Entra ID and review the client secrets and certificates associated with them.
 
-The project uses PowerShell and the Microsoft Graph PowerShell SDK to inventory application registrations and service principals, classify credential-expiry indicators, record auditor attribution and export a timestamped CSV report.
+The PowerShell script checks both application registrations and service principals, highlights credentials that are expired or nearing expiry, and exports the results to a CSV report.
 
-The current implementation is **read-only**. It provides an inventory and review baseline; it does not automatically rotate or remove credentials, disable identities, or change permissions.
+The current version is **read-only**. It helps identify items that may need attention; it does not rotate credentials, disable identities or make changes in Entra ID. Automated remediation is a possible future phase.
 
-### Objectives
+### Project Goals
 
-- Retrieve Microsoft Entra ID application registrations and service principals.
-- Collect client-secret and certificate metadata from both object types.
-- Identify credentials that are expired or approaching expiry.
-- Flag objects where no client secret or certificate is detected for further review.
-- Capture application-registration owner information where available.
-- Record audit date and authenticated auditor attribution.
-- Export the inventory and risk indicators into a structured CSV report.
+- Build an inventory of application registrations and service principals.
+- Review client-secret and certificate expiry dates.
+- Highlight credentials that are expired or approaching expiry.
+- Flag identities where no client secret or certificate is detected for further review.
+- Include application owner details where available.
+- Record when the audit was run and which account ran it.
+- Export the results into a CSV report.
 
 ## Architecture
 
-The following diagram illustrates the inventory workflow, from Microsoft Entra ID data retrieval through to risk classification and CSV reporting.
+The diagram shows the main steps: connect to Microsoft Entra ID, collect identity and credential details, review expiry dates, and export the results.
 
 ![Non-Human Identity Inventory Architecture](Diagrams/architecture.png)
 
-- [Open the editable architecture source (Draw.io)](Diagrams/entra-nhi-inventory-architecture.drawio)
-
-### Architecture workflow
-
-1. Microsoft Entra ID stores application registrations and tenant-local service principals.
-2. Microsoft Graph provides read access to the directory objects and credential metadata.
-3. PowerShell retrieves application registrations, service principals and application-registration owners.
-4. The script evaluates password and key credential expiry dates and assigns a review indicator.
-5. The combined records are displayed in the terminal and exported to a timestamped CSV report.
-
-**Object distinction:** An application registration and its corresponding service principal are separate Entra ID directory objects. They can represent the same underlying application and may share an AppId. The total record count is therefore a count of inventoried directory objects/records, not necessarily unique workloads.
+- [View the editable architecture diagram](Diagrams/entra-nhi-inventory-architecture.drawio)
 
 ## Technologies Used
 
 | Technology | Purpose |
 |---|---|
 | Microsoft Entra ID | Identity directory and application management |
-| PowerShell 7 | Inventory scripting and automation |
-| Microsoft Graph API | Directory data retrieval |
-| Microsoft Graph PowerShell SDK | Graph authentication and directory queries |
+| PowerShell 7 | Runs the inventory script |
+| Microsoft Graph | Retrieves identity and credential information |
 | Visual Studio Code | Script development |
-| Microsoft Excel | CSV report review |
-| GitHub | Source control, evidence and documentation |
+| Microsoft Excel | Reviews the exported report |
+| GitHub | Stores the project, documentation and evidence |
 
 ## Lab Environment
 
-The project was developed in a dedicated Microsoft Entra ID test tenant. An Entra ID P2 trial was used for the lab environment. The inventory script reads directory metadata and does not provision Azure compute resources.
+The project was built in a dedicated Microsoft Entra ID test tenant using an Entra ID P2 trial.
 
-### Test application registrations
+Four test application registrations were created to check different credential scenarios:
 
-| Test application | Configured scenario | Expected inventory result |
+| Test application | Scenario | Expected result |
 |---|---|---|
-| `NHI-LAB-Healthy-App` | Client secret with a healthy expiry window | Low |
+| `NHI-LAB-Healthy-App` | Client secret with a healthy expiry date | Low |
 | `NHI-LAB-Expiring-App` | Client secret approaching expiry | Medium |
-| `NHI-LAB-Expired-App` | No live client secret or certificate configured | Review |
-| `NHI-LAB-Certificate-App` | Self-signed certificate uploaded to the app registration | Low |
+| `NHI-LAB-Expired-App` | No client secret or certificate configured | Review |
+| `NHI-LAB-Certificate-App` | Certificate configured | Low |
 
-Application owners were assigned to the lab app registrations. The script retrieves owner information for application registrations only; it does not currently query service-principal owners.
+**Note:** The third test application retains the name `NHI-LAB-Expired-App` from the original lab setup. It does not contain an expired credential; it has no client secret or certificate configured, so the script marks it as `Review`.
 
-The expired-risk branch was tested separately using synthetic expiry dates. The lab did not create a live credential with an expiry date in the past. The no-credential test application is classified as `Review`, not as an expired credential.
+Owners were assigned to the test application registrations. The script collects owner details for application registrations, but does not currently check service-principal owners.
 
-## Project Implementation
+## How the Script Works
 
-### 1. NHI Inventory Script
+**Script:** [`NHI-Inventory-v1.2.ps1`](Scripts/NHI-Inventory-v1.2.ps1)
 
-**Script:** [`Scripts/NHI-Inventory-v1.2.ps1`](Scripts/NHI-Inventory-v1.2.ps1)
+The script:
 
-The script uses Microsoft Graph PowerShell to retrieve application registrations and service principals, then inspects their password and key credential metadata.
+1. Connects to Microsoft Graph if a suitable session is not already active.
+2. Records the signed-in auditor and audit date.
+3. Retrieves application registrations and service principals.
+4. Checks their client-secret and certificate details.
+5. Retrieves owner information for application registrations.
+6. Highlights credentials based on their expiry dates.
+7. Combines the findings into one report and exports a CSV file.
 
-The script performs the following tasks:
+### Microsoft Graph Access
 
-- Connects to Microsoft Graph when no Graph session is already active.
-- Identifies the signed-in auditor using the Graph context and retrieves the auditor display name.
-- Retrieves application registrations and their client-secret and certificate metadata.
-- Retrieves service principals and their client-secret and certificate metadata.
-- Retrieves owners for application registrations.
-- Adds a `Review` record when no client secret or certificate is detected in the inspected metadata.
-- Calculates days until credential expiry and assigns a risk indicator.
-- Combines application-registration and service-principal records into one report.
-- Displays an inventory and risk summary in the terminal.
-- Exports a timestamped CSV file to the `Reports` directory.
+The script uses these Microsoft Graph permissions:
 
-### 2. Microsoft Graph Permissions
+- `Application.Read.All` – reads application registrations, service principals and their credential details.
+- `Directory.Read.All` – supports directory lookups, including resolving the auditor and application owner details.
 
-The script requests the following delegated Microsoft Graph scopes:
+These are read permissions. The script does not request permission to change identities or credentials.
 
-- `Application.Read.All`
-- `Directory.Read.All`
+### Running the Script
 
-The signed-in account must be able to consent to or obtain the required permissions under the tenant's consent policy. If a Graph session is already active but lacks the required scopes, disconnect and reconnect with the required scopes before running the script.
+The script requires these Microsoft Graph PowerShell modules:
 
-### 3. Running the Script
+- `Microsoft.Graph.Authentication`
+- `Microsoft.Graph.Applications`
+- `Microsoft.Graph.Users`
 
-Install the Microsoft Graph PowerShell SDK if it is not already available:
+Install the required modules:
 
 ```powershell
-Install-Module Microsoft.Graph -Scope CurrentUser
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
+Install-Module Microsoft.Graph.Applications -Scope CurrentUser
+Install-Module Microsoft.Graph.Users -Scope CurrentUser
 ```
 
-Connect to Microsoft Graph with the required scopes:
+Connect to Microsoft Graph:
 
 ```powershell
 Connect-MgGraph -Scopes @(
@@ -114,192 +104,160 @@ Connect-MgGraph -Scopes @(
 )
 ```
 
-Check the active Graph context:
-
-```powershell
-Get-MgContext | Select-Object TenantId, Account, Scopes
-```
-
-Run the script from the `Scripts` directory:
+Run the script from the `Scripts` folder:
 
 ```powershell
 ./NHI-Inventory-v1.2.ps1
 ```
 
-The script creates a `Reports` directory alongside the script if one does not already exist. Each run exports a file using the format `NHI_Inventory_YYYYMMDD_HHMMSS.csv`.
+The script saves each run to a `Reports` folder inside `Scripts`, using a timestamped filename. The example report included in this repository has been placed in the top-level `Reports` folder for easier access.
 
-### 4. Credential Expiry Risk Indicators
+## Credential Review
 
-| Risk | Rule in the script | Meaning |
-|---|---|---|
-| High | Credential expiry date is in the past | Expired credential metadata; investigate and follow the approved remediation process |
-| Medium | Credential expires within 30 days | Review ownership and plan rotation |
-| Low | Credential expires after 30 days | No near-term expiry under this rule; continue monitoring |
-| Review | No client secret or certificate detected, or no expiry date available | Review the identity's authentication method and context |
+The script uses four simple indicators:
 
-These are **credential-expiry indicators**, not a complete security rating. A `Low` result does not establish that an identity is secure. Ownership, business purpose, permissions, sign-in activity, dependencies and lifecycle must be assessed separately.
+| Result | What it means |
+|---|---|
+| High | The credential expiry date has passed |
+| Medium | The credential expires within 30 days |
+| Low | The credential expires in more than 30 days |
+| Review | No client secret or certificate was detected, or an expiry date was unavailable |
 
-A `None detected` result means the script did not find a client secret or certificate in the password/key credential properties it queried. It does not prove that the identity has no authentication method. For example, federated credentials and managed identity authentication are outside this script's current inspection scope.
+These indicators focus on credential expiry. They are not a complete security rating for an identity.
+
+A `None detected` result means the script did not find a client secret or certificate in the details it checks. It does not mean the identity has no way to authenticate. Other methods, such as federated credentials and managed identities, are not covered by this version.
 
 ## Audit Results
 
-The latest captured v1.2 execution on **11 December 2026** reported the following results from the test tenant:
+The latest captured v1.2 run on **11 December 2026** produced the following results:
 
 | Measure | Result |
 |---|---:|
-| Application registrations retrieved and assessed | 4 |
-| Service principals retrieved and assessed | 97 |
-| Combined inventory records | 101 |
+| Application registrations | 4 |
+| Service principals | 97 |
+| Inventory records | 101 |
 | High | 0 |
 | Medium | 1 |
 | Low | 2 |
 | Review | 98 |
 
-The 98 `Review` records comprise the objects for which the script did not detect a client secret or certificate in the inspected metadata. They should be treated as review candidates, not confirmed vulnerabilities or proof of credential absence.
+**How to read the totals:** The script creates one row for each credential it finds. If an identity has no client secret or certificate, it creates one review row for that identity. An identity with multiple credentials can therefore produce multiple rows, so the number of report rows can be higher than the number of identities.
 
-The three credential-bearing application-registration records in the captured run comprised one certificate and two client secrets. One secret was classified as `Medium`; the other secret and certificate were classified as `Low` under the 30-day expiry rule. The test app with no live credential was classified as `Review`.
+### Understanding the Review results
 
-The committed sanitised sample report is available here:
+Most of the `Review` entries in this test run are service principals where no tenant-side client secret or certificate was detected. This includes Microsoft first-party service principals, which commonly use other authentication arrangements. The four service principals associated with the lab applications are also listed separately from their application-registration objects.
 
-**[View the sanitised sample inventory CSV](Reports/NHI_Inventory_20261210_200017.csv)**
+These entries are review prompts, not confirmed security issues. The current script does not identify first-party service principals separately or determine every authentication method they use. That is an area for improvement.
 
-The sample report is timestamped **10 December 2026**. The 11 December figures above refer to the later v1.2 terminal execution evidence. Do not treat the sample CSV as the export from that later run.
+### Example Report
 
-### Report fields
+[View the sanitised sample inventory CSV](Reports/NHI_Inventory_20261210_200017.csv)
 
-The CSV report includes:
+The linked sample report is from **10 December 2026**. The totals above are from the later v1.2 execution on **11 December 2026**. The report is included as an example of the exported format.
 
-- **AuditDate:** Date and time the inventory was executed.
-- **AuditorName / AuditorUPN:** Authenticated auditor attribution.
-- **IdentityType:** `Application` or `Service Principal`.
-- **Application / AppId:** Display name and application ID associated with the directory object.
-- **ApplicationOwner / ApplicationOwnerUPN:** Owner details retrieved for app registrations; `N/A` for service-principal records in this version.
-- **CredentialType / CredentialName / CredentialKeyId:** Credential metadata, where detected.
-- **StartDate / ExpiryDate / DaysUntilExpiry:** Credential validity metadata and calculated remaining days.
-- **Risk / AuditFinding:** Expiry indicator and explanation for review.
+The report includes the audit date, auditor attribution, identity type, application name, AppId, application owner details where available, credential type, credential dates, days until expiry, risk result and finding.
 
-## Screenshots and Implementation Evidence
+The audit date is recorded using the local time of the computer running the script.
 
-The screenshots below document the lab configuration, Graph connection, application credential scenarios and successful v1.2 execution.
+## Screenshots and Evidence
+
+The screenshots show the test setup, credential examples and successful v1.2 run.
 
 ### 1. Microsoft Graph Connection
-
-Graph PowerShell context and permissions used for the inventory.
 
 ![Microsoft Graph Connection](Screenshots/NHI-Microsoft-Graph-Connection.png)
 
 ### 2. Application Registrations
 
-The four test application registrations configured for the lab.
-
 ![Application Registrations Inventory](Screenshots/NHI-App-Registrations-Inventory.webp)
 
 ### 3. Healthy Application Overview
 
-Example application registration overview. Directory-specific identifiers have been redacted for the public portfolio.
+Application identifiers have been removed from this screenshot.
 
 ![Healthy Application Overview](Screenshots/NHI-Healthy-App-Overview.png)
 
 ### 4. Healthy Client Secret
 
-Client-secret configuration used for the healthy credential scenario. The secret value is not included.
-
 ![Healthy App Client Secret](Screenshots/NHI-Healthy-App-Client-Secret.png)
 
 ### 5. Expiring Client Secret
-
-Test credential configured to demonstrate the near-expiry classification.
 
 ![Expiring Client Secret](Screenshots/NHI-Expiring-Secret.png)
 
 ### 6. Certificate Credential
 
-Certificate-based credential configured for the certificate scenario. Only public certificate metadata is used by the inventory.
-
 ![Certificate Credential](Screenshots/NHI-Certificate-Credential.png)
 
-### 7. Synthetic Expired Credential Test
+### 7. Expiry Risk Test
 
-Synthetic date testing used to validate the expired-risk branch. This is a logic test, not evidence of a live expired credential in the tenant.
+A separate test using sample dates to check the expired-credential result.
 
 ![Synthetic Expired Credential Test](Screenshots/NHI-Synthetic-Expired-Credential-Test.png)
 
 ### 8. Application Owner Assignments
 
-Owner assignments configured for the test application registrations. Owner information is collected for app registrations in this version, not service principals.
-
 ![Application Owner Assignments](Screenshots/NHI-App-Owner-Assignments.png)
 
 ### 9. Successful v1.2 Execution
 
-The v1.2 script retrieving both object types, combining 101 inventory records and displaying the risk summary. The published image should have auditor email and local path information redacted.
+Shows the script retrieving both identity types and exporting the combined inventory.
 
 ![Successful NHI Inventory Execution](Screenshots/NHI-Successful-Execution.png)
 
 ### 10. Service Principal Inventory – Part 1
 
-First section of the service-principal inventory output.
-
 ![Service Principal Inventory Part 1](Screenshots/NHI-Service-Principal-Inventory-Part-1.png)
 
 ### 11. Service Principal Inventory – Part 2
-
-Continuation of the service-principal inventory output, including the end of the listing and risk summary.
 
 ![Service Principal Inventory Part 2](Screenshots/NHI-Service-Principal-Inventory-Part-2.png)
 
 ### 12. CSV Export Confirmation
 
-Terminal confirmation that the timestamped CSV report was exported successfully.
-
 ![CSV Export Confirmation](Screenshots/NHI-CSV-Export-Confirmation.png)
 
 ## Security Considerations
 
-- The script reads credential metadata only. It does not retrieve client-secret values or certificate private keys.
-- No credentials, access tokens, private keys, `.pfx` files or other secrets should be committed to GitHub.
-- Sanitise tenant IDs, application IDs, object IDs, credential key IDs, auditor UPNs and real user/customer information in public evidence and reports.
-- Use a dedicated test tenant and synthetic identities for testing.
-- Auditor attribution records the Graph account used during execution; it is not a tamper-proof audit log.
-- Do not remove credentials or disable identities without owner validation, dependency checks, approval and a controlled change process.
+- The script collects credential details, not client-secret values or certificate private keys.
+- Do not upload passwords, secrets, access tokens, private keys or PFX files to GitHub.
+- Remove tenant IDs, application IDs, object IDs, email addresses and other identifying information from public evidence and reports.
+- Use a test tenant and test identities when experimenting.
+- The auditor details show which account ran the script; they are not a tamper-proof audit record.
+- Review ownership and application dependencies before making any credential or identity changes.
 
-## Limitations and Future Improvements
+## Limitations
 
-The current implementation focuses on **application registrations and service principals, and their client-secret/certificate metadata**.
+The current version is an inventory and credential-expiry review tool. It does not yet:
 
-It does not currently cover:
+- Identify first-party service principals separately from tenant-owned applications.
+- Check service-principal owners.
+- Review federated credentials or all other authentication methods.
+- Discover and map managed identities to Azure resources.
+- Review application permissions, directory roles or Azure role assignments.
+- Check sign-in activity or identify unused identities.
+- Automatically rotate credentials, remove credentials or disable identities.
 
-- Federated identity credentials or a full assessment of every possible authentication method.
-- Managed identity discovery and Azure resource association.
-- User-based service accounts or external API keys stored outside Entra ID.
-- Service-principal owner retrieval and ownership governance.
-- Graph application permissions, delegated permission grants, Entra directory roles or Azure RBAC assignments.
-- Sign-in activity, last-used timestamps, dormant identity detection or business-purpose validation.
-- Automated credential rotation, deletion, identity disabling or permission remediation.
-- Before-and-after validation of a remediation change.
+### Future Development – Phase 2
 
-### Potential Future Improvements
+Potential next steps include:
 
-- Add service-principal owner retrieval and ownerless identity reporting.
-- Extend credential discovery to federated identity credentials and document authentication-method coverage.
-- Add permission-plane reviews for Graph application permissions, delegated grants, directory roles and Azure RBAC.
-- Incorporate sign-in activity and last-used data where available.
-- Add managed identity discovery and Azure resource mapping.
-- Produce an enriched risk register covering ownership, purpose, privilege, activity and credential lifecycle.
-- Implement a controlled remediation workflow with approval, before-and-after evidence and workload validation.
+- Distinguish Microsoft first-party service principals from tenant-owned service principals, using the relevant directory information.
+- Add service-principal owner checks.
+- Expand the review to permissions and sign-in activity.
+- Include managed identities and federated credentials.
+- Add a controlled remediation process with approval and validation before changes are made.
 
 ## Key Learning Outcomes
 
-This project provided practical experience with:
+Through this project, I gained practical experience in:
 
-- Distinguishing application registrations from tenant-local service principals.
-- Using Microsoft Graph PowerShell to retrieve Entra ID directory objects.
-- Collecting client-secret and certificate metadata across two identity object types.
-- Applying expiry-based risk indicators and synthetic test cases.
-- Capturing auditor attribution and generating timestamped CSV reports.
-- Reviewing application-registration ownership.
-- Identifying coverage limitations and separating credential-expiry findings from broader identity risk.
-- Documenting safe remediation considerations without making unvalidated production changes.
+- Working with application registrations and service principals in Microsoft Entra ID.
+- Using PowerShell and Microsoft Graph to collect identity information.
+- Reviewing client-secret and certificate expiry dates.
+- Creating a simple risk summary and exporting audit results.
+- Checking application ownership.
+- Documenting findings and recognising the limits of an automated inventory.
 
 **Author:** Steven Campbell  
-**Focus:** Identity and Access Management | Microsoft Entra ID | Non-Human Identity Governance | PowerShell | Microsoft Graph
+**Focus:** Identity and Access Management | Microsoft Entra ID | Non-Human Identity Governance | PowerShell

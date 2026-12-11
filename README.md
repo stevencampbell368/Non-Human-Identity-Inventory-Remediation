@@ -26,7 +26,6 @@ The following diagram illustrates the inventory workflow, from Microsoft Entra I
 
 ![Non-Human Identity Inventory Architecture](Diagrams/architecture.png)
 
-- [View the architecture diagram (PNG)](Diagrams/architecture.png)
 - [Open the editable architecture source (Draw.io)](Diagrams/entra-nhi-inventory-architecture.drawio)
 
 ### Architecture workflow

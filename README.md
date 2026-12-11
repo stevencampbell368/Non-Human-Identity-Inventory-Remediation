@@ -171,49 +171,55 @@ The screenshots show the test setup, credential examples and successful v1.2 run
 
 ![Application Registrations Inventory](Screenshots/NHI-App-Registrations-Inventory.webp)
 
-### 3. Healthy Application Overview
+### 3. NHI-LAB-Expired-App Registration
+
+This screenshot shows the test application registration used in the lab. Despite its name, the app has no client secret or certificate configured; it is therefore classified as `Review`, not as an expired-credential finding.
+
+![NHI-LAB-Expired-App Registration](Screenshots/NHI-LAB-Expired-App-Registered.png)
+
+### 4. Healthy Application Overview
 
 Application identifiers have been removed from this screenshot.
 
 ![Healthy Application Overview](Screenshots/NHI-Healthy-App-Overview.png)
 
-### 4. Healthy Client Secret
+### 5. Healthy Client Secret
 
 ![Healthy App Client Secret](Screenshots/NHI-Healthy-App-Client-Secret.png)
 
-### 5. Expiring Client Secret
+### 6. Expiring Client Secret
 
 ![Expiring Client Secret](Screenshots/NHI-Expiring-Secret.png)
 
-### 6. Certificate Credential
+### 7. Certificate Credential
 
 ![Certificate Credential](Screenshots/NHI-Certificate-Credential.png)
 
-### 7. Expiry Risk Test
+### 8. Expiry Risk Test
 
 A separate test using sample dates to check the expired-credential result.
 
 ![Synthetic Expired Credential Test](Screenshots/NHI-Synthetic-Expired-Credential-Test.png)
 
-### 8. Application Owner Assignments
+### 9. Application Owner Assignments
 
 ![Application Owner Assignments](Screenshots/NHI-App-Owner-Assignments.png)
 
-### 9. Successful v1.2 Execution
+### 10. Successful v1.2 Execution
 
 Shows the script retrieving both identity types and exporting the combined inventory.
 
 ![Successful NHI Inventory Execution](Screenshots/NHI-Successful-Execution.png)
 
-### 10. Service Principal Inventory – Part 1
+### 11. Service Principal Inventory – Part 1
 
 ![Service Principal Inventory Part 1](Screenshots/NHI-Service-Principal-Inventory-Part-1.png)
 
-### 11. Service Principal Inventory – Part 2
+### 12. Service Principal Inventory – Part 2
 
 ![Service Principal Inventory Part 2](Screenshots/NHI-Service-Principal-Inventory-Part-2.png)
 
-### 12. CSV Export Confirmation
+### 13. CSV Export Confirmation
 
 ![CSV Export Confirmation](Screenshots/NHI-CSV-Export-Confirmation.png)
 

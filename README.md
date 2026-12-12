@@ -127,6 +127,46 @@ These indicators focus on credential expiry. They are not a complete security ra
 
 A `None detected` result means the script did not find a client secret or certificate in the details it checks. It does not mean the identity has no way to authenticate. Other methods, such as federated credentials and managed identities, are not covered by this version.
 
+
+## Business Impact of Expired Application Credentials
+
+Application credentials are used by applications and services to authenticate to Microsoft Entra ID and other resources. When an application depends on a client secret or certificate that expires, authentication requests using that credential can fail.
+
+The operational impact depends on how the application uses the credential. For example, if an HR platform relies on an expired client secret for an SSO integration or another authentication flow, users may be unable to sign in to that application. This can disrupt access to business services such as HR and payroll.
+
+Credential expiry should therefore be treated as a potential service-availability risk, not only as an administrative task. Maintaining an inventory of application credentials, recording application ownership and monitoring expiry dates can help teams identify risks early and coordinate renewal before disruption occurs.
+
+**Important:** An expired client secret does not automatically mean that every user will be unable to access an application. The impact depends on the application's authentication design and whether it relies on the expired credential.
+
+## Microsoft Entra Recommendations
+
+Microsoft Entra provides the **Renew expiring application credentials** recommendation to help administrators identify applications with credentials approaching expiry. The recommendation is shown with a priority and provides an impacted-resources view to help administrators identify applications that require attention.
+
+### Recommendations Overview
+
+The overview below shows the recommendation in the Microsoft Entra recommendations list, including its High priority.
+
+![Microsoft Entra Recommendations Overview](Screenshots/NHI-Entra-Recommendations-Overview.png)
+
+### Impacted Application
+
+The impacted-resources view identifies the application associated with the recommendation, along with its first-detected date and current recommendation status. The application ID has been redacted from the screenshot.
+
+![Microsoft Entra Impacted Application](Screenshots/NHI-Entra-Impacted-Application-ID-Redacted.png)
+
+### Operational Response
+
+When an application is listed:
+
+1. Identify the application owner and confirm the application's business purpose.
+2. Review the credential type and expiry date in the application registration.
+3. Confirm which services or integrations depend on the credential.
+4. Coordinate credential renewal with the application owner before expiry.
+5. Validate that the application can authenticate successfully after the change.
+6. Confirm that dependent services continue to operate before retiring the previous credential, where applicable.
+
+**Scope note:** These screenshots demonstrate Microsoft's recommendation for credentials approaching expiry. They do not show an already-expired credential. The PowerShell inventory in this project separately checks credential expiry dates and classifies credentials whose expiry date has passed as `High`.
+
 ## Audit Results
 
 The latest captured v1.2 run on **11 December 2026** produced the following results:
